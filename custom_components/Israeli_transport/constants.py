@@ -1,3 +1,5 @@
+"""Integration and station configuration constants."""
+
 import json
 from pathlib import Path
 

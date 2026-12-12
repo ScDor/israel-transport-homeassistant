@@ -1,0 +1,69 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+// Retain the former identify selectors, including Python shebangs and notebooks.
+local pythonFiles = List(
+  new FileSelector { types = List("python") },
+  new FileSelector { glob = Regex(#"(?i)\.(py|pyi|gyp|gypi|pyt|tac|wsgi)$"#) }
+)
+local ruffFiles = pythonFiles + List(new FileSelector { glob = Regex(#"(?i)\.ipynb$"#) })
+
+local fast = new Mapping<String, Step> {
+  ["whitespace"] = Builtins.trailing_whitespace
+  ["newlines"] = Builtins.newlines
+  ["conflicts"] { check = "uv run --no-sync check-merge-conflict --assume-in-merge {{files}}" }
+  ["keys"] { allow_binary = true; check = "uv run --no-sync detect-private-key {{files}}" }
+  ["yaml"] {
+    allow_binary = true
+    glob = Regex(#"(?i:\.(yaml|yml|eyaml|yamlld))$|(^|/)\.(ansible-lint|clang-format|clang-tidy|salt-lint|yamllint)$"#)
+    check = "uv run --no-sync check-yaml {{files}}"
+  }
+  ["json"] {
+    allow_binary = true
+    glob = Regex(#"(?i:\.(json|ejson|geojson|ipynb|jsonld|xctestplan))$|(^|/)(Pipfile\.lock|\.(babelrc|bowerrc|csslintrc|jshintrc|mention-bot))$"#)
+    check = "uv run --no-sync check-json {{files}}"
+  }
+  ["toml"] {
+    exclude = "**/Pipfile.lock"
+    allow_binary = true
+    glob = Regex(#"(?i:\.toml)$|(^|/)((poetry|Cargo)\.lock|([^/]*\.)?Pipfile(\.[^/]*)?)$"#)
+    check = "uv run --no-sync check-toml {{files}} && uv run --no-sync toml-sort --check {{files}}"
+    fix = "uv run --no-sync toml-sort -i {{files}}"
+  }
+  ["ast"] {
+    allow_binary = true
+    match_any = pythonFiles
+    check = "uv run --no-sync check-ast {{files}}"
+  }
+  ["ruff"] {
+    allow_binary = true
+    match_any = ruffFiles
+    check = "uv run --no-sync ruff check {{files}}"
+    fix = "uv run --no-sync ruff check --fix {{files}}"
+  }
+  ["format"] {
+    allow_binary = true
+    match_any = ruffFiles
+    check = "uv run --no-sync ruff format --check {{files}}"
+    fix = "uv run --no-sync ruff format {{files}}"
+  }
+}
+
+hooks {
+  ["pre-commit"] { steps = fast; fix = false; stash = "git" }
+  ["fix"] { steps = fast; fix = true }
+  ["pre-push"] {
+    steps {
+      ["all"] { check = "mise run check" }
+    }
+  }
+  ["check"] {
+    steps = (fast) {
+      ["lock"] { check = "uv lock --check" }
+      ["types"] { check = "uv run --no-sync ty check --baseline ty-baseline.json" }
+      ["duplicates"] { check = "jscpd --threshold 0 --format python custom_components tests" }
+      ["hook-tests"] { check = "bash tests/hooks.sh" }
+      ["tests"] { check = "mise run test" }
+    }
+  }
+}

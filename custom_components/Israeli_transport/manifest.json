@@ -10,9 +10,9 @@
     "integration_type": "hub",
     "iot_class": "cloud_polling",
     "issue_tracker": "https://github.com/ScDor/israel-transport-homeassistant/issues",
+    "quality_scale": "silver",
     "requirements": [
         "pydantic>=2.0.0"
     ],
-    "version": "0.1.0",
-    "quality_scale": "silver"
+    "version": "0.1.0"
 }

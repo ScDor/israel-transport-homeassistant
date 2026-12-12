@@ -58,7 +58,8 @@ async def async_setup_platform(
     hass: HomeAssistant,
     config: ConfigType,
     async_add_entities: AddEntitiesCallback,
-    discovery_info: DiscoveryInfoType | None = None,
+    # Home Assistant supplies this optional platform argument.
+    discovery_info: DiscoveryInfoType | None = None,  # noqa: ARG001
 ) -> None:
     """Set up the Israeli Transportation sensor."""
     client = Client(hass)
@@ -74,7 +75,8 @@ async def async_setup_platform(
         for entry in config[CONF_STATIONS]
     ]
 
-    async_add_entities(sensors, True)
+    # Home Assistant accepts update_before_add positionally.
+    async_add_entities(sensors, True)  # noqa: FBT003
 
 
 class IsraeliTransportSensor(SensorEntity):
@@ -92,7 +94,8 @@ class IsraeliTransportSensor(SensorEntity):
         name: str,
         station_number: int,
         line_numbers: list[int | str],
-        only_real_time: bool,
+        # Keep positional construction compatible with existing callers.
+        only_real_time: bool,  # noqa: FBT001
     ) -> None:
         """Initialize the sensor."""
         self._client = client
@@ -164,15 +167,18 @@ class IsraeliTransportSensor(SensorEntity):
             self._attr_native_value = None
         else:
             arrivals_to_use = (
-                real_time_arrivals if real_time_arrivals else response.bus_data
+                # Keep the existing arrival selection during hook migration.
+                real_time_arrivals if real_time_arrivals else response.bus_data  # noqa: FURB110
             )
             if arrivals_to_use:
                 # Convert seconds to minutes and round
                 earliest_arrival = min(
                     arrivals_to_use,
-                    key=lambda x: x.real_time_arrives_in
-                    if x.is_real_time
-                    else x.planned_time_arrives_in,
+                    key=lambda x: (
+                        x.real_time_arrives_in
+                        if x.is_real_time
+                        else x.planned_time_arrives_in
+                    ),
                 )
                 arrival_time = (
                     earliest_arrival.real_time_arrives_in
@@ -189,7 +195,8 @@ class IsraeliTransportSensor(SensorEntity):
         # Update attributes with detailed information
         next_buses = []
         for bus in response.bus_data:
-            next_buses.append(
+            # Preserve the existing attribute loop during hook migration.
+            next_buses.append(  # noqa: PERF401
                 {
                     "line": bus.line_number,
                     "real_time": bus.is_real_time,

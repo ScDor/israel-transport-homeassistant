@@ -1,3 +1,10 @@
 __pycache__
 .vscode
 uk_transport/
+.tools/
+.venv/
+.ruff_cache/
+.pytest_cache/
+.coverage*
+.env
+.env.*
