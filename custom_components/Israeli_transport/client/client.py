@@ -115,7 +115,10 @@ class Client:
             ) as response:
                 data = await response.json()
         except TimeoutError as ex:
-            _LOGGER.error("Request timed out after %d seconds", REQUEST_TIMEOUT)
+            # async_update logs the propagated exception with its traceback.
+            _LOGGER.error(  # noqa: TRY400
+                "Request timed out after %d seconds", REQUEST_TIMEOUT
+            )
             raise Exception(f"Request timed out: {ex!s}") from ex
         except aiohttp.ClientError as ex:
             _LOGGER.exception("Failed getting API data")

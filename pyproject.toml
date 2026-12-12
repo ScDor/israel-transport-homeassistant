@@ -42,7 +42,7 @@ ignore = ["COM812", "CPY001"]
 # Retain the current module import used by the date-based key helper.
 "custom_components/Israeli_transport/client/utils.py" = ["ICN001"]
 # Preserve the client's public exception type, messages and local cache clock.
-"custom_components/Israeli_transport/client/client.py" = ["DTZ005", "EM102", "TRY002", "TRY003", "TRY400"]
+"custom_components/Israeli_transport/client/client.py" = ["DTZ005", "EM102", "TRY002", "TRY003"]
 # Leave existing arrival selection and attribute construction unchanged.
 # Keep the platform callback signature and runtime type imports for introspection.
 "custom_components/Israeli_transport/sensor.py" = ["ARG001", "FBT001", "FBT003", "TC001", "TC002", "FURB110", "PERF401"]

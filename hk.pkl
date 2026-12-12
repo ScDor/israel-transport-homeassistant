@@ -1,6 +1,8 @@
 amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
+local ruffFiles = List("**/*.py", "**/*.pyi", "**/*.ipynb")
+
 local fast = new Mapping<String, Step> {
   ["whitespace"] = Builtins.trailing_whitespace
   ["newlines"] = Builtins.newlines
@@ -24,19 +26,19 @@ local fast = new Mapping<String, Step> {
     check = "uv run --no-sync check-ast {{files}}"
   }
   ["ruff"] {
-    glob = "**/*.py"
+    glob = ruffFiles
     check = "uv run --no-sync ruff check {{files}}"
     fix = "uv run --no-sync ruff check --fix {{files}}"
   }
   ["format"] {
-    glob = "**/*.py"
+    glob = ruffFiles
     check = "uv run --no-sync ruff format --check {{files}}"
     fix = "uv run --no-sync ruff format {{files}}"
   }
 }
 
 hooks {
-  ["pre-commit"] { steps = fast; fix = false }
+  ["pre-commit"] { steps = fast; fix = false; stash = "git" }
   ["fix"] { steps = fast; fix = true }
   ["pre-push"] {
     steps {
@@ -48,6 +50,7 @@ hooks {
       ["lock"] { check = "uv lock --check" }
       ["types"] { check = "uv run --no-sync ty check --baseline ty-baseline.json" }
       ["duplicates"] { check = "jscpd --threshold 0 --format python custom_components tests" }
+      ["hook-tests"] { check = "bash tests/hooks.sh" }
       ["tests"] { check = "mise run test" }
     }
   }
