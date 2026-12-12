@@ -39,12 +39,10 @@ ignore = ["COM812", "CPY001"]
 "custom_components/**/*.py" = ["INP001"]
 # Retain the disabled config flow sketch while YAML remains the only setup path.
 "custom_components/Israeli_transport/config_flow.py" = ["D100", "ERA001"]
-# Retain the current module import used by the date-based key helper.
-"custom_components/Israeli_transport/client/utils.py" = ["ICN001"]
 # Preserve the client's public exception type, messages and local cache clock.
 "custom_components/Israeli_transport/client/client.py" = ["DTZ005", "EM102", "TRY002", "TRY003"]
-# Keep the platform callback signature and runtime type imports for introspection.
-"custom_components/Israeli_transport/sensor.py" = ["ARG001", "FBT001", "FBT003", "TC001", "TC002"]
+# Keep runtime type imports for introspection.
+"custom_components/Israeli_transport/sensor.py" = ["TC001", "TC002"]
 # Standalone pytest modules assert literal values from the fixture.
 "tests/*.py" = ["INP001", "PLR2004", "S101"]
 

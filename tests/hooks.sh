@@ -47,9 +47,17 @@ done
 printf '#!/usr/bin/env python3\n[\n' > script
 echo '[' > .yamllint
 echo '[' > example.geojson
-echo '[' > Pipfile
-git add script .yamllint example.geojson Pipfile
+echo "[" > Pipfile.dev
+echo "[" > SETTINGS.YAML
+git add script .yamllint example.geojson Pipfile.dev SETTINGS.YAML
 expect_failure ast script 'failed parsing'
 expect_failure yaml .yamllint 'in ".yamllint"'
 expect_failure json example.geojson 'Failed to json decode'
-expect_failure toml Pipfile 'Pipfile'
+expect_failure yaml SETTINGS.YAML SETTINGS.YAML
+expect_failure toml Pipfile.dev Pipfile.dev
+
+printf '{}\0' > broken.JSON
+printf '\0BEGIN %s KEY\n' PRIVATE > binary.dat
+git add broken.JSON binary.dat
+expect_failure keys binary.dat 'Private key found: binary.dat'
+expect_failure json broken.JSON 'Failed to json decode'

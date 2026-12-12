@@ -58,7 +58,8 @@ async def async_setup_platform(
     hass: HomeAssistant,
     config: ConfigType,
     async_add_entities: AddEntitiesCallback,
-    discovery_info: DiscoveryInfoType | None = None,
+    # Home Assistant supplies this optional platform argument.
+    discovery_info: DiscoveryInfoType | None = None,  # noqa: ARG001
 ) -> None:
     """Set up the Israeli Transportation sensor."""
     client = Client(hass)
@@ -74,7 +75,8 @@ async def async_setup_platform(
         for entry in config[CONF_STATIONS]
     ]
 
-    async_add_entities(sensors, True)
+    # Home Assistant accepts update_before_add positionally.
+    async_add_entities(sensors, True)  # noqa: FBT003
 
 
 class IsraeliTransportSensor(SensorEntity):
@@ -92,7 +94,8 @@ class IsraeliTransportSensor(SensorEntity):
         name: str,
         station_number: int,
         line_numbers: list[int | str],
-        only_real_time: bool,
+        # Keep positional construction compatible with existing callers.
+        only_real_time: bool,  # noqa: FBT001
     ) -> None:
         """Initialize the sensor."""
         self._client = client

@@ -1,6 +1,7 @@
 """Request key generation."""
 
-import datetime
+# Preserve the existing module binding used for the daily key.
+import datetime  # noqa: ICN001
 
 
 def encrypt_key() -> str:
