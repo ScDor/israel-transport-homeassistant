@@ -2,7 +2,7 @@
 
 import logging
 from datetime import datetime, timedelta
-from typing import Any
+from typing import NamedTuple
 
 import aiohttp
 from homeassistant.core import HomeAssistant
@@ -19,6 +19,13 @@ REQUEST_TIMEOUT = 10  # seconds
 MAX_CACHE_ITEMS = 100
 
 
+class _CacheEntry(NamedTuple):
+    """Store a response and its cache insertion time."""
+
+    response: BusResponse
+    timestamp: datetime
+
+
 class Client:
     """Client for fetching Israeli transportation data."""
 
@@ -26,49 +33,30 @@ class Client:
         """Initialize the client."""
         self._hass = hass
         self._session = async_get_clientsession(hass)
-        self._cache: dict[str, BusResponse] = {}
-        self._cache_timestamps: dict[str, datetime] = {}
-
-    def _get_cache_key(self, endpoint: str, params: dict[str, Any]) -> str:
-        """Generate a cache key from the endpoint and params."""
-        # Sort list values to ensure consistent cache keys
-        sorted_params = {
-            k: sorted(v) if isinstance(v, list) else v
-            for k, v in sorted(params.items())
-        }
-        param_str = "&".join(f"{k}={v}" for k, v in sorted_params.items())
-        return f"{endpoint}?{param_str}"
+        self._cache: dict[str, _CacheEntry] = {}
 
     def _get_cached_response(self, cache_key: str) -> BusResponse | None:
         """Get a cached response if it exists and is still valid."""
-        if cache_key not in self._cache:
+        entry = self._cache.get(cache_key)
+        if entry is None:
             return None
 
-        timestamp = self._cache_timestamps.get(cache_key)
-        if not timestamp or datetime.now() - timestamp > CACHE_TTL:
-            # Clean up expired cache entry
-            self._cache.pop(cache_key, None)
-            self._cache_timestamps.pop(cache_key, None)
+        if datetime.now() - entry.timestamp > CACHE_TTL:
+            del self._cache[cache_key]
             return None
 
-        return self._cache[cache_key]
+        return entry.response
 
     def _cache_response(self, cache_key: str, response: BusResponse) -> None:
-        """Cache a response and cleanup old entries if needed."""
-        # Clean up old entries if cache is too large
+        """Evict the oldest half of a full cache before storing a response."""
         if len(self._cache) >= MAX_CACHE_ITEMS:
-            # Remove oldest entries
             oldest_keys = sorted(
-                self._cache_timestamps.keys(),
-                key=lambda k: self._cache_timestamps[k],
-            )[: len(self._cache) // 2]  # Remove half of the oldest entries
-
+                self._cache, key=lambda key: self._cache[key].timestamp
+            )[: len(self._cache) // 2]
             for key in oldest_keys:
-                self._cache.pop(key, None)
-                self._cache_timestamps.pop(key, None)
+                del self._cache[key]
 
-        self._cache[cache_key] = response
-        self._cache_timestamps[cache_key] = datetime.now()
+        self._cache[cache_key] = _CacheEntry(response, datetime.now())
 
     async def get_bus_data(
         self, station: str | int, lines: list[str | int]
@@ -90,7 +78,7 @@ class Client:
         line_strings = [str(line) for line in lines]
 
         params = {"station": station_str, "lines": ",".join(line_strings)}
-        cache_key = self._get_cache_key("busv2", params)
+        cache_key = f"busv2?lines={params['lines']}&station={params['station']}"
 
         # Check cache first
         if cached := self._get_cached_response(cache_key):
