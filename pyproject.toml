@@ -1,7 +1,15 @@
+[dependency-groups]
+dev = [
+  "pre-commit-hooks>=5",
+  "ruff",
+  "toml-sort",
+  "ty"
+]
+
 [project]
 name = "israel-transport-homeassistant"
 version = "0.1.0"
-description = "Add your description here"
+description = "Israeli bus arrival sensors for Home Assistant"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -18,39 +26,28 @@ test = [
   "pytest-asyncio>=0.21.1"
 ]
 
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
 
-[tool.ruff]
+[tool.ruff.lint]
 select = ["ALL"]
-exclude = ["uk_transport"]
-ignore = [
-  "ANN",
-  "COM812",
-  "D",
-  "DTZ",
-  "E501",
-  "EM101",
-  "EM102",
-  "FA",
-  "FBT001",
-  "FBT002",
-  "FBT003",
-  "FIX002",
-  "G003",
-  "G004",
-  "INP001",
-  "ISC001",
-  "PD901",
-  "PLR0913",
-  "S113",
-  "S501",
-  "S603",
-  "S607",
-  "TD002",
-  "TD003",
-  "TD004",
-  "TRY003"
-]
+# The formatter owns commas. This project has no per-file copyright headers.
+ignore = ["COM812", "CPY001"]
 
-[tool.ruff.per-file-ignores]
-"custom_components/Israeli_transport/sensor.py" = ["ARG001"]
-"tests*" = ["S101", "PLR2004", "ARG001"]
+[tool.ruff.lint.per-file-ignores]
+# Home Assistant discovers the existing namespace package layout.
+"custom_components/**/*.py" = ["INP001"]
+# Retain the disabled config flow sketch while YAML remains the only setup path.
+"custom_components/Israeli_transport/config_flow.py" = ["D100", "ERA001"]
+# Retain the current module import used by the date-based key helper.
+"custom_components/Israeli_transport/client/utils.py" = ["ICN001"]
+# Preserve the client's public exception type, messages and local cache clock.
+"custom_components/Israeli_transport/client/client.py" = ["DTZ005", "EM102", "TRY002", "TRY003", "TRY400"]
+# Leave existing arrival selection and attribute construction unchanged.
+# Keep the platform callback signature and runtime type imports for introspection.
+"custom_components/Israeli_transport/sensor.py" = ["ARG001", "FBT001", "FBT003", "TC001", "TC002", "FURB110", "PERF401"]
+# Standalone pytest modules assert literal values from the fixture.
+"tests/*.py" = ["INP001", "PLR2004", "S101"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

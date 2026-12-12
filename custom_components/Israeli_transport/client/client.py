@@ -84,6 +84,7 @@ class Client:
 
         Raises:
             Exception: If the API request fails or response parsing fails
+
         """
         # Convert all values to strings for consistency
         station_str = str(station)

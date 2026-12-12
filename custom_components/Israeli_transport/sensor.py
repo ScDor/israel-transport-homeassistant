@@ -170,9 +170,11 @@ class IsraeliTransportSensor(SensorEntity):
                 # Convert seconds to minutes and round
                 earliest_arrival = min(
                     arrivals_to_use,
-                    key=lambda x: x.real_time_arrives_in
-                    if x.is_real_time
-                    else x.planned_time_arrives_in,
+                    key=lambda x: (
+                        x.real_time_arrives_in
+                        if x.is_real_time
+                        else x.planned_time_arrives_in
+                    ),
                 )
                 arrival_time = (
                     earliest_arrival.real_time_arrives_in

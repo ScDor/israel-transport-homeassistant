@@ -1,0 +1,54 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local fast = new Mapping<String, Step> {
+  ["whitespace"] = Builtins.trailing_whitespace
+  ["newlines"] = Builtins.newlines
+  ["conflicts"] { check = "uv run --no-sync check-merge-conflict --assume-in-merge {{files}}" }
+  ["keys"] { check = "uv run --no-sync detect-private-key {{files}}" }
+  ["yaml"] {
+    glob = List("**/*.yaml", "**/*.yml")
+    check = "uv run --no-sync check-yaml {{files}}"
+  }
+  ["json"] {
+    glob = "**/*.json"
+    check = "uv run --no-sync check-json {{files}}"
+  }
+  ["toml"] {
+    glob = "**/*.toml"
+    check = "uv run --no-sync check-toml {{files}} && uv run --no-sync toml-sort --check {{files}}"
+    fix = "uv run --no-sync toml-sort -i {{files}}"
+  }
+  ["ast"] {
+    glob = "**/*.py"
+    check = "uv run --no-sync check-ast {{files}}"
+  }
+  ["ruff"] {
+    glob = "**/*.py"
+    check = "uv run --no-sync ruff check {{files}}"
+    fix = "uv run --no-sync ruff check --fix {{files}}"
+  }
+  ["format"] {
+    glob = "**/*.py"
+    check = "uv run --no-sync ruff format --check {{files}}"
+    fix = "uv run --no-sync ruff format {{files}}"
+  }
+}
+
+hooks {
+  ["pre-commit"] { steps = fast; fix = false }
+  ["fix"] { steps = fast; fix = true }
+  ["pre-push"] {
+    steps {
+      ["all"] { check = "mise run check" }
+    }
+  }
+  ["check"] {
+    steps = (fast) {
+      ["lock"] { check = "uv lock --check" }
+      ["types"] { check = "uv run --no-sync ty check --baseline ty-baseline.json" }
+      ["duplicates"] { check = "jscpd --threshold 0 --format python custom_components tests" }
+      ["tests"] { check = "mise run test" }
+    }
+  }
+}

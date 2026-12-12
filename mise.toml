@@ -1,0 +1,34 @@
+[tasks.check]
+run = "hk check --all"
+
+[tasks.fix]
+run = "hk fix --all --no-stage"
+
+[tasks.focus]
+run = '''
+sh -c '
+if [ "$#" -eq 0 ]; then
+  hk run pre-commit --check --no-stage --staged
+else
+  hk run pre-commit --check --no-stage --stash none -- "$@"
+fi
+' focus
+'''
+
+[tasks.install-hooks]
+depends = ["setup"]
+run = "hk install --mise"
+
+[tasks.setup]
+run = "uv sync --locked --extra test"
+
+[tasks.test]
+run = "uv run --no-sync python -m pytest"
+
+[tools]
+hk = "2.16.0"
+node = "24.22.3"
+"npm:jscpd" = "5.4.3"
+pkl = "0.33.1"
+python = "3.13.5"
+uv = "0.13.9"
