@@ -24,6 +24,7 @@ local fast = new Mapping<String, Step> {
     check = "uv run --no-sync check-json {{files}}"
   }
   ["toml"] {
+    exclude = "**/Pipfile.lock"
     allow_binary = true
     glob = Regex(#"(?i:\.toml)$|(^|/)((poetry|Cargo)\.lock|([^/]*\.)?Pipfile(\.[^/]*)?)$"#)
     check = "uv run --no-sync check-toml {{files}} && uv run --no-sync toml-sort --check {{files}}"

@@ -61,3 +61,8 @@ printf '\0BEGIN %s KEY\n' PRIVATE > binary.dat
 git add broken.JSON binary.dat
 expect_failure keys binary.dat 'Private key found: binary.dat'
 expect_failure json broken.JSON 'Failed to json decode'
+
+# Pipfile.lock is JSON even though other Pipfile variants contain TOML.
+echo '{}' > Pipfile.lock
+git add Pipfile.lock
+hk run pre-commit --stash none -- Pipfile.lock
