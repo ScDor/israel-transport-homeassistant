@@ -1,7 +1,12 @@
 amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
-local ruffFiles = List("**/*.py", "**/*.pyi", "**/*.ipynb")
+// Retain the former identify selectors, including Python shebangs and notebooks.
+local pythonFiles = List(
+  new FileSelector { types = List("python") },
+  new FileSelector { glob = "**/*.{gyp,gypi,pyt,tac,wsgi}" }
+)
+local ruffFiles = pythonFiles + List(new FileSelector { glob = "**/*.ipynb" })
 
 local fast = new Mapping<String, Step> {
   ["whitespace"] = Builtins.trailing_whitespace
@@ -9,29 +14,32 @@ local fast = new Mapping<String, Step> {
   ["conflicts"] { check = "uv run --no-sync check-merge-conflict --assume-in-merge {{files}}" }
   ["keys"] { check = "uv run --no-sync detect-private-key {{files}}" }
   ["yaml"] {
-    glob = List("**/*.yaml", "**/*.yml")
+    glob = List("**/*.{yaml,yml,eyaml,yamlld}", "**/.{ansible-lint,clang-format,clang-tidy,salt-lint,yamllint}")
     check = "uv run --no-sync check-yaml {{files}}"
   }
   ["json"] {
-    glob = "**/*.json"
+    glob = List(
+      "**/*.{json,ejson,geojson,ipynb,jsonld,xctestplan}", "**/Pipfile.lock",
+      "**/.{babelrc,bowerrc,csslintrc,jshintrc,mention-bot}"
+    )
     check = "uv run --no-sync check-json {{files}}"
   }
   ["toml"] {
-    glob = "**/*.toml"
+    glob = List("**/*.toml", "**/Pipfile", "**/poetry.lock", "**/Cargo.lock")
     check = "uv run --no-sync check-toml {{files}} && uv run --no-sync toml-sort --check {{files}}"
     fix = "uv run --no-sync toml-sort -i {{files}}"
   }
   ["ast"] {
-    glob = "**/*.py"
+    match_any = pythonFiles
     check = "uv run --no-sync check-ast {{files}}"
   }
   ["ruff"] {
-    glob = ruffFiles
+    match_any = ruffFiles
     check = "uv run --no-sync ruff check {{files}}"
     fix = "uv run --no-sync ruff check --fix {{files}}"
   }
   ["format"] {
-    glob = ruffFiles
+    match_any = ruffFiles
     check = "uv run --no-sync ruff format --check {{files}}"
     fix = "uv run --no-sync ruff format {{files}}"
   }

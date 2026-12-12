@@ -28,13 +28,28 @@ git show :sample.txt | grep -q PRIVATE
 
 echo 'x=unknown' > example.pyi
 echo '{"cells":[{"cell_type":"code","source":["x=unknown"],"metadata":{},"outputs":[],"execution_count":null}],"metadata":{},"nbformat":4,"nbformat_minor":4}' > example.ipynb
-git add example.pyi example.ipynb
-for file in example.pyi example.ipynb; do
-    for step in ruff format; do
-        if hk run pre-commit --step "$step" --stash none -- "$file" > .git/result 2>&1; then
-            echo "Missed $step failure in $file"
-            exit 1
-        fi
-        grep -qF -- "--> $file:" .git/result
-    done
+printf '#!/usr/bin/env python3\nx=unknown\n' > script
+chmod +x script
+git add example.pyi example.ipynb script
+expect_failure() {
+    if hk run pre-commit --step "$1" --stash none -- "$2" > .git/result 2>&1; then
+        echo "Missed $1 failure in $2"
+        exit 1
+    fi
+    grep -qF -- "$3" .git/result || { cat .git/result; exit 1; }
+}
+
+for file in example.pyi example.ipynb script; do
+    expect_failure ruff "$file" "--> $file:"
+    expect_failure format "$file" "--> $file:"
 done
+
+printf '#!/usr/bin/env python3\n[\n' > script
+echo '[' > .yamllint
+echo '[' > example.geojson
+echo '[' > Pipfile
+git add script .yamllint example.geojson Pipfile
+expect_failure ast script 'failed parsing'
+expect_failure yaml .yamllint 'in ".yamllint"'
+expect_failure json example.geojson 'Failed to json decode'
+expect_failure toml Pipfile 'Pipfile'

@@ -164,7 +164,8 @@ class IsraeliTransportSensor(SensorEntity):
             self._attr_native_value = None
         else:
             arrivals_to_use = (
-                real_time_arrivals if real_time_arrivals else response.bus_data
+                # Keep the existing arrival selection during hook migration.
+                real_time_arrivals if real_time_arrivals else response.bus_data  # noqa: FURB110
             )
             if arrivals_to_use:
                 # Convert seconds to minutes and round
@@ -191,7 +192,8 @@ class IsraeliTransportSensor(SensorEntity):
         # Update attributes with detailed information
         next_buses = []
         for bus in response.bus_data:
-            next_buses.append(
+            # Preserve the existing attribute loop during hook migration.
+            next_buses.append(  # noqa: PERF401
                 {
                     "line": bus.line_number,
                     "real_time": bus.is_real_time,
