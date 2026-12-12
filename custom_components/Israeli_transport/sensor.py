@@ -163,28 +163,15 @@ class IsraeliTransportSensor(SensorEntity):
             _LOGGER.warning("No real-time data available and only_real_time is set")
             self._attr_native_value = None
         else:
-            arrivals_to_use = (
-                real_time_arrivals if real_time_arrivals else response.bus_data
+            # BusArrivalData exposes one countdown for both live and scheduled buses.
+            arrivals_to_use = real_time_arrivals or response.bus_data
+            arrival_time = min(bus.real_time_arrives_in for bus in arrivals_to_use)
+            self._attr_native_value = round(arrival_time / 60)
+            _LOGGER.debug(
+                "Updated arrival time: %d minutes for station %d",
+                self._attr_native_value,
+                self._station_number,
             )
-            if arrivals_to_use:
-                # Convert seconds to minutes and round
-                earliest_arrival = min(
-                    arrivals_to_use,
-                    key=lambda x: x.real_time_arrives_in
-                    if x.is_real_time
-                    else x.planned_time_arrives_in,
-                )
-                arrival_time = (
-                    earliest_arrival.real_time_arrives_in
-                    if earliest_arrival.is_real_time
-                    else earliest_arrival.planned_time_arrives_in
-                )
-                self._attr_native_value = round(arrival_time / 60)
-                _LOGGER.debug(
-                    "Updated arrival time: %d minutes for station %d",
-                    self._attr_native_value,
-                    self._station_number,
-                )
 
         # Update attributes with detailed information
         next_buses = []
@@ -193,14 +180,7 @@ class IsraeliTransportSensor(SensorEntity):
                 {
                     "line": bus.line_number,
                     "real_time": bus.is_real_time,
-                    "eta_minutes": round(
-                        (
-                            bus.real_time_arrives_in
-                            if bus.is_real_time
-                            else bus.planned_time_arrives_in
-                        )
-                        / 60
-                    ),
+                    "eta_minutes": round(bus.real_time_arrives_in / 60),
                     "destination": bus.destination,
                 }
             )
